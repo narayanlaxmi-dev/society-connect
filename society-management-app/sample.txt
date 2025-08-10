@@ -1,0 +1,250 @@
+api
+import axios from "axios"
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api"
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+})
+
+// Request interceptor to add auth token
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token")
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+  },
+  (error) => {
+    return Promise.reject(error)
+  },
+)
+
+// Response interceptor to handle auth errors
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem("token")
+      localStorage.removeItem("user")
+      window.location.href = "/login"
+    }
+    return Promise.reject(error)
+  },
+)
+
+// Auth API
+export const authAPI = {
+  login: (credentials) => api.post("/auth/login", credentials),
+  register: (userData) => api.post("/auth/register", userData),
+  profile: () => api.get("/auth/profile"),
+}
+
+// Users API
+export const usersAPI = {
+  getAll: () => api.get("/users"),
+  getById: (id) => api.get(`/users/${id}`),
+  update: (id, data) => api.put(`/users/${id}`, data),
+  approve: (id) => api.patch(`/users/${id}/approve`),
+  delete: (id) => api.delete(`/users/${id}`),
+}
+
+// Flats API
+export const flatsAPI = {
+  getAll: () => api.get("/flats"),
+  getById: (flatNo) => api.get(`/flats/${flatNo}`),
+  create: (data) => api.post("/flats", data),
+  update: (flatNo, data) => api.put(`/flats/${flatNo}`, data),
+  delete: (flatNo) => api.delete(`/flats/${flatNo}`),
+}
+
+// Maintenance Bills API
+export const maintenanceAPI = {
+  getAll: () => api.get("/maintenance"),
+  getByUser: (userId) => api.get(`/maintenance/user/${userId}`),
+  create: (data) => api.post("/maintenance", data),
+  update: (id, data) => api.put(`/maintenance/${id}`, data),
+  pay: (id, paymentData) => api.post(`/maintenance/${id}/pay`, paymentData),
+}
+
+// Complaints API
+export const complaintsAPI = {
+  getAll: () => api.get("/complaints"),
+  getByUser: (userId) => api.get(`/complaints/user/${userId}`),
+  create: (data) => api.post("/complaints", data),
+  update: (id, data) => api.put(`/complaints/${id}`, data),
+  updateStatus: (id, status) => api.patch(`/complaints/${id}/status`, { status }),
+}
+
+// Notices API
+export const noticesAPI = {
+  getAll: () => api.get("/notices"),
+  create: (data) => api.post("/notices", data),
+  update: (id, data) => api.put(`/notices/${id}`, data),
+  delete: (id) => api.delete(`/notices/${id}`),
+}
+
+// Visitors API
+export const visitorsAPI = {
+  getAll: () => api.get("/visitors"),
+  create: (data) => api.post("/visitors", data),
+  checkOut: (id) => api.patch(`/visitors/${id}/checkout`),
+}
+
+// Documents API
+export const documentsAPI = {
+  upload: (formData) =>
+    api.post("/documents/upload", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
+  getByUser: (userId) => api.get(`/documents/user/${userId}`),
+  verify: (id) => api.patch(`/documents/${id}/verify`),
+}
+
+export default api
+
+
+
+login.jsx 
+"use client"
+
+import { useState } from "react"
+import { Link, useNavigate } from "react-router-dom"
+import { useAuth } from "../contexts/AuthContext"
+import { Building } from "lucide-react"
+
+export default function Login() {
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+  })
+  const [loading, setLoading] = useState(false)
+  const { login } = useAuth()
+  const navigate = useNavigate()
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setLoading(true)
+
+    const result = await login(formData.email, formData.password)
+
+    if (result.success) {
+      navigate("/dashboard")
+    }
+
+    setLoading(false)
+  }
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    })
+  }
+
+  const handleDemoLogin = (email, password) => {
+    setFormData({ email, password })
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8">
+        <div>
+          <div className="mx-auto h-12 w-12 flex items-center justify-center rounded-full bg-primary-100">
+            <Building className="h-8 w-8 text-primary-600" />
+          </div>
+          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Sign in to your account</h2>
+          <p className="mt-2 text-center text-sm text-gray-600">
+            Or{" "}
+            <Link to="/register" className="font-medium text-primary-600 hover:text-primary-500">
+              create a new account
+            </Link>
+          </p>
+        </div>
+
+        {/* Demo Credentials */}
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <h3 className="text-sm font-medium text-blue-800 mb-2">Demo Credentials:</h3>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between items-center">
+              <span className="text-blue-700">Admin:</span>
+              <button
+                onClick={() => handleDemoLogin("admin@society.com", "admin123")}
+                className="text-blue-600 hover:text-blue-800 underline"
+              >
+                admin@society.com / admin123
+              </button>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-blue-700">Resident:</span>
+              <button
+                onClick={() => handleDemoLogin("jane@society.com", "jane123")}
+                className="text-blue-600 hover:text-blue-800 underline"
+              >
+                jane@society.com / jane123
+              </button>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-blue-700">Security:</span>
+              <button
+                onClick={() => handleDemoLogin("security@society.com", "security123")}
+                className="text-blue-600 hover:text-blue-800 underline"
+              >
+                security@society.com / security123
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                Email address
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                className="input-field mt-1"
+                placeholder="Enter your email"
+                value={formData.email}
+                onChange={handleChange}
+              />
+            </div>
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                Password
+              </label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                required
+                className="input-field mt-1"
+                placeholder="Enter your password"
+                value={formData.password}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? "Signing in..." : "Sign in"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}

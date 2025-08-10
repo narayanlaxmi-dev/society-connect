@@ -1,0 +1,28 @@
+{
+  "name": "society-management-system",
+  "version": "1.0.0",
+  "description": "Society Management System - Full Stack Web Application",
+  "main": "index.js",
+  "scripts": {
+    "generate-pdf": "node generate-pdf-report.js",
+    "install-deps": "npm install puppeteer markdown-it"
+  },
+  "keywords": [
+    "society-management",
+    "react",
+    "spring-boot",
+    "dotnet",
+    "mysql",
+    "fullstack"
+  ],
+  "author": "Society Management Team",
+  "license": "MIT",
+  "dependencies": {
+    "puppeteer": "^21.0.0",
+    "markdown-it": "^13.0.0"
+  },
+  "devDependencies": {},
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
